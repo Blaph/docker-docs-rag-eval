@@ -52,6 +52,7 @@ class ChunkingParams(BaseModel):
 
     max_words: int = Field(default=220, ge=20)
     min_words: int = Field(default=40, ge=1)
+    tiny_words: int = Field(default=10, ge=0, description="Sotto questa soglia il chunk e' degenere: va unito in avanti")
     max_heading_level: int = Field(default=3, ge=1, le=6)
 
 

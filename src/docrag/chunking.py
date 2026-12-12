@@ -6,6 +6,8 @@ Regole (tutte deterministiche):
 3. I blocchi si impacchettano finché si resta sotto `max_words`.
 4. Un blocco troppo grande viene spezzato (frasi per il testo, righe per il codice).
 5. I chunk troppo corti (< `min_words`) si fondono col precedente se ci stanno.
+6. I chunk degeneri (< `tiny_words`) che non hanno potuto fondersi all'indietro si
+   antepongono al chunk successivo, se questo è nella stessa sezione o in una sottosezione.
 Le "parole" sono `str.split()`: approssimazione di ~1.3 token/parola, sufficiente
 per restare sotto i 512 token di bge-small senza scaricare un tokenizer.
 """
@@ -124,6 +126,30 @@ def _pack(blocks: list[str], max_words: int) -> list[str]:
     return texts
 
 
+def _merge_tiny_forward(
+    items: list[tuple[list[str], str]], params: ChunkingParams
+) -> list[tuple[list[str], str]]:
+    """Antepone i chunk degeneri al successivo (stessa sezione o sottosezione)."""
+    out: list[tuple[list[str], str]] = []
+    carry: tuple[list[str], str] | None = None
+    for path, text in items:
+        if carry is not None:
+            c_path, c_text = carry
+            carry = None
+            fits = _words(c_text) + _words(text) <= params.max_words
+            if fits and path[: len(c_path)] == c_path:  # stessa sezione o sottosezione
+                text = f"{c_text}\n\n{text}"
+            else:
+                out.append((c_path, c_text))
+        if _words(text) < params.tiny_words:
+            carry = (path, text)
+        else:
+            out.append((path, text))
+    if carry is not None:
+        out.append(carry)
+    return out
+
+
 def chunk_page(page: DocPage, params: ChunkingParams | None = None) -> list[Chunk]:
     """Trasforma una `DocPage` in una lista ordinata di `Chunk`."""
     params = params or ChunkingParams()
@@ -144,6 +170,8 @@ def chunk_page(page: DocPage, params: ChunkingParams | None = None) -> list[Chun
             merged[-1] = (prev_path, f"{prev_text}\n\n{text}")
         else:
             merged.append((path, text))
+
+    merged = _merge_tiny_forward(merged, params)
 
     return [
         Chunk(
