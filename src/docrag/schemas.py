@@ -136,6 +136,11 @@ class GenConfig(BaseModel):
     oversample: float = Field(default=1.6, ge=1.0, description="Candidates per target question")
     min_chunk_words: int = Field(default=40, ge=1, description="Skip tiny chunks as sources")
     max_per_page: int = Field(default=2, ge=1, description="Diversity: max source chunks per page")
+    exclude_doc_substrings: list[str] = Field(
+        default_factory=lambda: ["previous-versions", "release-notes", "retired"],
+        description="Pages whose doc_id contains one of these are never used as question sources "
+        "(old release notes / retired features are noisy and often obsolete)",
+    )
     copy_run_words: int = Field(default=8, ge=2, description="Reject if question copies N+ words")
     copy_4gram_ratio: float = Field(default=0.5, ge=0.0, le=1.0)
     dup_threshold: float = Field(default=0.90, ge=0.0, le=1.0, description="Cosine for duplicates")

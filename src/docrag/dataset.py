@@ -305,6 +305,11 @@ def allocate(capacity: dict[str, int], total: int) -> dict[str, int]:
     return alloc
 
 
+def usable_sources(chunks: list[Chunk], cfg: GenConfig) -> list[Chunk]:
+    """Drop chunks from pages that make poor question sources (see GenConfig.exclude_doc_substrings)."""
+    return [c for c in chunks if not any(sub in c.doc_id for sub in cfg.exclude_doc_substrings)]
+
+
 def sample_chunks(
     chunks: list[Chunk],
     n: int,
@@ -490,14 +495,15 @@ def build_benchmark(
     items: list[BenchmarkItem] = []
     stopped = False
 
+    sources = usable_sources(chunks, cfg)
     n_ans_cand = math.ceil(cfg.n_answerable * cfg.oversample)
     n_una_cand = math.ceil(cfg.n_unanswerable * cfg.oversample)
     answerable_pool = sample_chunks(
-        chunks, n_ans_cand, seed=cfg.seed, min_words=cfg.min_chunk_words, max_per_page=cfg.max_per_page
+        sources, n_ans_cand, seed=cfg.seed, min_words=cfg.min_chunk_words, max_per_page=cfg.max_per_page
     )
     used = frozenset(c.chunk_id for c in answerable_pool)
     unanswerable_pool = sample_chunks(
-        chunks, n_una_cand, seed=cfg.seed + 1, min_words=cfg.min_chunk_words,
+        sources, n_una_cand, seed=cfg.seed + 1, min_words=cfg.min_chunk_words,
         max_per_page=cfg.max_per_page, exclude=used,
     )
 

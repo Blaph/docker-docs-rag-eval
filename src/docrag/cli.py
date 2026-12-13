@@ -56,6 +56,7 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
         load_chunks,
         sample_chunks,
         section_of,
+        usable_sources,
         write_jsonl,
     )
     from docrag.llm import CallBudget, LLMError, ResponseCache, load_env, make_llm
@@ -83,7 +84,7 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
 
     if args.dry_run:  # no API key, no model download: just show what would be sampled
         pool = sample_chunks(
-            chunks, int(cfg.n_answerable * cfg.oversample), seed=cfg.seed,
+            usable_sources(chunks, cfg), int(cfg.n_answerable * cfg.oversample), seed=cfg.seed,
             min_words=cfg.min_chunk_words, max_per_page=cfg.max_per_page,
         )
         counts = Counter(section_of(c.doc_id) for c in pool)

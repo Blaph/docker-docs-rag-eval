@@ -218,3 +218,15 @@ def test_pipeline_output_is_valid_json_lines() -> None:
     res, *_ = run(good_gen, verifier, cfg=small_cfg())
     for item in res.items:
         assert json.loads(item.model_dump_json())["qid"] == item.qid
+
+
+def test_noisy_pages_are_never_used_as_sources() -> None:
+    from docrag.dataset import usable_sources
+
+    chunks = [
+        make_chunk("desktop/previous-versions/edge-releases-mac", 0, "w " * 60),
+        make_chunk("engine/release-notes/27", 0, "w " * 60),
+        make_chunk("retired/old", 0, "w " * 60),
+        make_chunk("engine/install", 0, "w " * 60),
+    ]
+    assert [c.doc_id for c in usable_sources(chunks, GenConfig())] == ["engine/install"]
