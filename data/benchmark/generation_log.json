@@ -1,0 +1,62 @@
+{
+  "created_at": "2026-12-13T16:21:56+00:00",
+  "corpus_commit_sha": "79433868d4795f4a5a72c5d036f22ef3f191e856",
+  "n_corpus_chunks": 7039,
+  "config": {
+    "n_answerable": 3,
+    "n_unanswerable": 3,
+    "seed": 42,
+    "oversample": 1.6,
+    "min_chunk_words": 40,
+    "max_per_page": 2,
+    "copy_run_words": 8,
+    "copy_4gram_ratio": 0.5,
+    "dup_threshold": 0.9,
+    "min_specificity": 0.55,
+    "min_question_words": 5,
+    "max_calls": 30,
+    "gen_temperature": 0.3,
+    "verify_temperature": 0.0,
+    "gen_model": "claude-haiku-4-5",
+    "verify_model": "gpt-4o-mini",
+    "embed_model": "BAAI/bge-small-en-v1.5"
+  },
+  "prompt_version": "v1",
+  "prompts": {
+    "gen_answerable": "You are helping build a benchmark for a documentation assistant about Docker.\nBelow is ONE passage from the official Docker documentation. Write ONE question of type \"<<QTYPE>>\"\nthat a real user could ask and that this passage fully answers on its own.\n\nQuestion types:\n- how-to: the user wants to accomplish a task (\"How do I ...?\")\n- concept: the user wants to understand what something is or how it works\n- troubleshooting: the user hits a problem, error or unexpected behavior and wants the fix\n- command: the user wants the exact CLI command, flag or configuration syntax\n\nRules:\n1. The question must be self-contained: a reader who has never seen the passage must understand it.\n   Never write \"the passage\", \"this page\", \"the document\", \"the text\", \"above\" or \"below\".\n2. Paraphrase. Never reuse more than 4 consecutive words from the passage; use the vocabulary of a\n   user asking for help, not the vocabulary of the documentation writer.\n3. Be specific: name the Docker product, command, flag or feature involved.\n4. Write exactly one question, in English, at most 35 words.\n5. The complete answer must be contained in the passage alone.\n6. If the passage cannot support a question of this type (navigation text, changelog, ...), answer\n   {\"skip\": true}.\n\nPage title: <<TITLE>>\nSection path: <<PATH>>\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"question\": \"<your question>\", \"skip\": false}",
+    "gen_false_premise": "You are helping build a benchmark that tests whether a documentation assistant\nabstains when it should. Below is ONE passage from the official Docker documentation.\nWrite ONE question that sounds like a genuine Docker question on this passage's topic but rests on a\nFALSE PREMISE: it assumes a flag, option, setting, command or feature that does not exist in Docker\n(invent a plausible name) or states something about Docker that is wrong. The passage must NOT\ncontain the information needed to answer it.\n\nRules:\n1. The question must be self-contained: a reader who has never seen the passage must understand it.\n   Never write \"the passage\", \"this page\", \"the document\", \"the text\", \"above\" or \"below\".\n2. Paraphrase. Never reuse more than 4 consecutive words from the passage; use the vocabulary of a\n   user asking for help, not the vocabulary of the documentation writer.\n3. Be specific: name the Docker product, command, flag or feature involved.\n4. Write exactly one question, in English, at most 35 words.\n\nPage title: <<TITLE>>\nSection path: <<PATH>>\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"question\": \"<your question>\", \"skip\": false}",
+    "gen_missing_detail": "You are helping build a benchmark that tests whether a documentation assistant\nabstains when it should. Below is ONE passage from the official Docker documentation.\nWrite ONE question that is closely related to this passage's topic but asks for a specific detail the\npassage does NOT state (for example exact limits, prices, release dates, benchmark numbers, internal\nimplementation details, or behavior on a different OS or version). The question must be a plausible\nuser question, not nonsense.\n\nRules:\n1. The question must be self-contained: a reader who has never seen the passage must understand it.\n   Never write \"the passage\", \"this page\", \"the document\", \"the text\", \"above\" or \"below\".\n2. Paraphrase. Never reuse more than 4 consecutive words from the passage; use the vocabulary of a\n   user asking for help, not the vocabulary of the documentation writer.\n3. Be specific: name the Docker product, command, flag or feature involved.\n4. Write exactly one question, in English, at most 35 words.\n\nPage title: <<TITLE>>\nSection path: <<PATH>>\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"question\": \"<your question>\", \"skip\": false}",
+    "gen_out_of_scope": "You are helping build a benchmark that tests whether a documentation assistant\nabstains when it should. Below is ONE passage from the official Docker documentation.\nWrite ONE question that a user reading this passage might naturally ask next, but about a DIFFERENT\ntechnology that Docker's documentation does not cover (for example Kubernetes internals, Podman,\nTerraform, a specific cloud provider service, or a programming framework).\n\nRules:\n1. The question must be self-contained: a reader who has never seen the passage must understand it.\n   Never write \"the passage\", \"this page\", \"the document\", \"the text\", \"above\" or \"below\".\n2. Paraphrase. Never reuse more than 4 consecutive words from the passage; use the vocabulary of a\n   user asking for help, not the vocabulary of the documentation writer.\n3. Be specific: name the Docker product, command, flag or feature involved.\n4. Write exactly one question, in English, at most 35 words.\n\nPage title: <<TITLE>>\nSection path: <<PATH>>\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"question\": \"<your question>\", \"skip\": false}",
+    "verify": "You are a strict reviewer. Decide whether the PASSAGE below contains enough information\nto fully answer the QUESTION, using ONLY the passage (no outside knowledge, no guessing).\nIf the passage answers only part of the question, or merely mentions the topic, answer false.\n\nQuestion: <<QUESTION>>\n\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"answerable\": true or false, \"reason\": \"<one short sentence>\"}"
+  },
+  "prompts_sha256": "cb5d3d319f23a18f04dafe3fff88f3b36b769e3c5ead782d3752a4ff90ebb57e",
+  "calls_used": 17,
+  "stopped_by_budget": false,
+  "n_candidates": {
+    "answerable": 5,
+    "unanswerable": 4
+  },
+  "n_accepted": {
+    "answerable": 2,
+    "unanswerable": 3
+  },
+  "rejections": {
+    "verifier_disagrees": 4
+  },
+  "accepted_by_type": {
+    "command": 2,
+    "concept": 1,
+    "how-to": 1,
+    "troubleshooting": 1
+  },
+  "accepted_by_section": {
+    "ai": 1,
+    "desktop": 1
+  },
+  "specificity_stats": {
+    "min": 0.8432,
+    "p10": 0.845,
+    "median": 0.8523,
+    "max": 0.8614
+  }
+}
