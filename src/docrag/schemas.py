@@ -96,7 +96,7 @@ class BenchmarkItem(BaseModel):
     )
     unanswerable_kind: UnanswerableKind | None = None
     specificity: float | None = Field(
-        default=None, description="cosine(question, gold chunk) with bge-small; answerable only"
+        default=None, description="cosine(question, gold chunk) with the filter embedder; answerable only"
     )
     verifier_reason: str = ""
     gen_model: str
@@ -139,14 +139,16 @@ class GenConfig(BaseModel):
     copy_run_words: int = Field(default=8, ge=2, description="Reject if question copies N+ words")
     copy_4gram_ratio: float = Field(default=0.5, ge=0.0, le=1.0)
     dup_threshold: float = Field(default=0.90, ge=0.0, le=1.0, description="Cosine for duplicates")
-    min_specificity: float = Field(default=0.55, ge=0.0, le=1.0)
+    min_specificity: float = Field(default=0.30, ge=0.0, le=1.0)
     min_question_words: int = Field(default=5, ge=1)
     max_calls: int = Field(default=1500, ge=1, description="Hard cap on LLM HTTP calls")
     gen_temperature: float = Field(default=0.3, ge=0.0, le=2.0)
     verify_temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     gen_model: str = "claude-haiku-4-5"
     verify_model: str = "gpt-4o-mini"
-    embed_model: str = "BAAI/bge-small-en-v1.5"
+    # Deliberately NOT the retrieval embedder (bge-small): avoids circularity between the
+    # question filter and the dense retriever we will evaluate in Milestone 3.
+    embed_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 class GenerationLog(BaseModel):

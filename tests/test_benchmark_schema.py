@@ -35,3 +35,10 @@ def test_invalid_question_type_is_rejected() -> None:
 def test_jsonl_roundtrip() -> None:
     item = BenchmarkItem(**BASE, answerable=True, gold_chunk_id="a#000")
     assert BenchmarkItem.model_validate_json(item.model_dump_json()) == item
+
+
+def test_filter_embedder_is_not_the_retrieval_embedder() -> None:
+    # Guard against circularity: the question filter must not use the model we will evaluate.
+    from docrag.schemas import GenConfig
+
+    assert "bge" not in GenConfig().embed_model.lower()

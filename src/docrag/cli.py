@@ -71,7 +71,7 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
         dup_threshold=args.dup_threshold,
         gen_model=args.gen_model or env.get("QUESTION_GEN_MODEL", GenConfig().gen_model),
         verify_model=args.verify_model or env.get("QUESTION_VERIFY_MODEL", GenConfig().verify_model),
-        embed_model=env.get("EMBED_MODEL", GenConfig().embed_model),
+        embed_model=env.get("FILTER_EMBED_MODEL", GenConfig().embed_model),
     )
     chunks_path = OUT_DIR / "chunks.jsonl"
     if not chunks_path.exists():
@@ -94,7 +94,7 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
               f" (cap: {cfg.max_calls})")
         return
 
-    from docrag.embeddings import BgeEmbedder
+    from docrag.embeddings import load_embedder
 
     budget = CallBudget(cfg.max_calls)
     cache = ResponseCache(BENCH_DIR / ".cache" / "llm_calls.jsonl")  # git-ignored by `.cache/`
@@ -104,8 +104,8 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
     except LLMError as exc:
         raise SystemExit(str(exc)) from exc
 
-    print(f"Loading embedder {cfg.embed_model} (first run downloads ~130 MB)...")
-    embedder = BgeEmbedder(cfg.embed_model)
+    print(f"Loading filter embedder {cfg.embed_model} (first run downloads ~90 MB)...")
+    embedder = load_embedder(cfg.embed_model)
     print(f"Generating with {cfg.gen_model}, verifying with {cfg.verify_model} (prompts {PROMPT_VERSION})")
     try:
         result = build_benchmark(

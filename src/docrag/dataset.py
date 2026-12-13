@@ -4,8 +4,8 @@ Pipeline per candidate chunk (cheap local checks first, paid LLM calls last):
   1. generate a question (generator model)          -> may answer {"skip": true}
   2. generic / context-reference filter              (local, regex + length)
   3. copy filter: question must not paste the chunk  (local, n-gram overlap)
-  4. specificity: cosine(question, gold chunk) high  (local, bge-small; answerable only)
-  5. duplicate filter vs already accepted questions  (local, bge-small)
+  4. specificity: cosine(question, gold chunk) high  (local, MiniLM; answerable only)
+  5. duplicate filter vs already accepted questions  (local, MiniLM)
   6. verification "does the chunk suffice?"          (a DIFFERENT model, avoids self-preference)
 Only candidates surviving all steps enter the benchmark; every rejection is logged.
 """
