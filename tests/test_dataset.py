@@ -248,3 +248,10 @@ def test_verifier_prompt_checks_every_element() -> None:
 
     assert "every element" in PROMPTS["verify"]
     assert "why or how" in PROMPTS["verify"]
+
+
+def test_table_only_chunks_are_not_sources() -> None:
+    from docrag.dataset import is_prose_chunk
+
+    table = make_chunk("a/b", 0, "\n".join(f"| col{i} | value {i} with words |" for i in range(30)))
+    assert not is_prose_chunk(table, 25)

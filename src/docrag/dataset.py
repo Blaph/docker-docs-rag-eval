@@ -316,8 +316,8 @@ _LIST_LINE_RE = re.compile(r"^\s*([-*+]|\d+\.)\s+")
 def is_prose_chunk(chunk: Chunk, min_prose_words: int) -> bool:
     """True if the chunk has enough running prose to be a fair question source.
 
-    Code fences and bullet/list lines (typical of index and table-of-contents chunks) do not
-    count as prose. A chunk made only of code or links cannot ground a natural question.
+    Code fences, bullet/list lines (typical of index and table-of-contents chunks) and markdown
+    table rows do not count as prose. A chunk made only of code or links cannot ground a natural question.
     """
     words = 0
     in_fence = False
@@ -325,8 +325,8 @@ def is_prose_chunk(chunk: Chunk, min_prose_words: int) -> bool:
         if _FENCE_RE.match(line):
             in_fence = not in_fence
             continue
-        if in_fence or not line.strip() or _LIST_LINE_RE.match(line):
-            continue
+        if in_fence or not line.strip() or _LIST_LINE_RE.match(line) or line.lstrip().startswith("|"):
+            continue  # markdown table rows are not running prose either
         words += len(line.split())
     return words >= min_prose_words
 
