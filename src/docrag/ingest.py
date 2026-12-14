@@ -48,6 +48,14 @@ def clean_markdown(body: str) -> str:
     return body.strip()
 
 
+def _public_url(meta: dict, url_path: str) -> str:
+    """Public docs.docker.com URL. Hugo's `url:` front matter overrides the path-based URL."""
+    override = meta.get("url")
+    if isinstance(override, str) and override.startswith("/"):
+        return f"{SITE_URL}{override.rstrip('/')}/"
+    return f"{SITE_URL}/{url_path}/".replace("//", "/").replace("https:/", "https://")
+
+
 def parse_page(raw: str, rel_path: Path) -> DocPage | None:
     """Parsa un file .md. Ritorna None se la pagina va scartata (non renderizzata o vuota)."""
     meta: dict = {}
@@ -75,7 +83,7 @@ def parse_page(raw: str, rel_path: Path) -> DocPage | None:
         keywords = [k.strip() for k in keywords.split(",") if k.strip()]
     return DocPage(
         doc_id=doc_id,
-        url=f"{SITE_URL}/{url_path}/".replace("//", "/").replace("https:/", "https://"),
+        url=_public_url(meta, url_path),
         title=str(meta.get("title") or Path(doc_id).name.replace("-", " ").title()),
         description=str(meta.get("description") or "").strip(),
         keywords=[str(k) for k in keywords],

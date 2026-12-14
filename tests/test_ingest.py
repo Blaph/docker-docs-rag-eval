@@ -55,3 +55,10 @@ def test_load_pages_is_sorted_and_deterministic(tmp_path: Path) -> None:
     (root / "a.md").write_text("---\ntitle: A\n---\nA body.\n", encoding="utf-8")
     ids = [p.doc_id for p in load_pages(tmp_path)]
     assert ids == ["a", "b/z"]
+
+
+def test_hugo_url_front_matter_overrides_path() -> None:
+    raw = "---\ntitle: Models\nurl: /ai/compose/models-and-compose/\n---\nBody text.\n"
+    page = parse_page(raw, Path("compose/how-tos/models.md"))
+    assert page is not None
+    assert page.url == "https://docs.docker.com/ai/compose/models-and-compose/"

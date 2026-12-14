@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-13T23:59:17+00:00",
+  "created_at": "2026-12-14T00:05:29+00:00",
   "corpus_commit_sha": "79433868d4795f4a5a72c5d036f22ef3f191e856",
   "n_corpus_chunks": 7039,
   "config": {
@@ -36,7 +36,7 @@
     "verify": "You are a strict reviewer. Decide whether the PASSAGE below contains enough information\nto fully answer the QUESTION, using ONLY the passage (no outside knowledge, no guessing).\nIf the passage answers only part of the question, or merely mentions the topic, answer false.\nCheck every element of the question separately: each named product, command, flag, feature,\ncondition and requested detail must appear in the passage. If any single element is missing,\nanswer false. A question asking why or how something is decided needs the passage to state\nthat reason, not just the topic.\n\nQuestion: <<QUESTION>>\n\nPassage:\n\"\"\"\n<<CHUNK>>\n\"\"\"\n\nReturn ONLY a JSON object: {\"answerable\": true or false, \"reason\": \"<one short sentence>\"}"
   },
   "prompts_sha256": "f10f771bc898ede9f158f2d34d36982499208aff95667c01ac4a0ea337eb30de",
-  "calls_used": 815,
+  "calls_used": 0,
   "stopped_by_budget": false,
   "n_candidates": {
     "answerable": 378,
