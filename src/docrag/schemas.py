@@ -141,6 +141,9 @@ class GenConfig(BaseModel):
         description="Pages whose doc_id contains one of these are never used as question sources "
         "(old release notes / retired features are noisy and often obsolete)",
     )
+    min_prose_words: int = Field(
+        default=25, ge=1, description="Chunks with less running prose (code, bullet lists) are not sources"
+    )
     copy_run_words: int = Field(default=8, ge=2, description="Reject if question copies N+ words")
     copy_4gram_ratio: float = Field(default=0.5, ge=0.0, le=1.0)
     dup_threshold: float = Field(default=0.90, ge=0.0, le=1.0, description="Cosine for duplicates")

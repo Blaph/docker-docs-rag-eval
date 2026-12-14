@@ -230,3 +230,21 @@ def test_noisy_pages_are_never_used_as_sources() -> None:
         make_chunk("engine/install", 0, "w " * 60),
     ]
     assert [c.doc_id for c in usable_sources(chunks, GenConfig())] == ["engine/install"]
+
+
+def test_code_only_and_index_chunks_are_not_sources() -> None:
+    from docrag.dataset import is_prose_chunk
+
+    code = make_chunk("a/b", 0, "```bash\n" + "\n".join("docker run x" for _ in range(40)) + "\n```")
+    index = make_chunk("a/b", 1, "\n".join(f"- [Item {i}](/x/{i}/)" for i in range(30)))
+    prose = make_chunk("a/b", 2, "Docker Compose lets you define services. " * 8)
+    assert not is_prose_chunk(code, 25)
+    assert not is_prose_chunk(index, 25)
+    assert is_prose_chunk(prose, 25)
+
+
+def test_verifier_prompt_checks_every_element() -> None:
+    from docrag.dataset import PROMPTS
+
+    assert "every element" in PROMPTS["verify"]
+    assert "why or how" in PROMPTS["verify"]

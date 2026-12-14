@@ -130,6 +130,10 @@ Return ONLY a JSON object: {"question": "<your question>", "skip": false}""",
     "verify": """You are a strict reviewer. Decide whether the PASSAGE below contains enough information
 to fully answer the QUESTION, using ONLY the passage (no outside knowledge, no guessing).
 If the passage answers only part of the question, or merely mentions the topic, answer false.
+Check every element of the question separately: each named product, command, flag, feature,
+condition and requested detail must appear in the passage. If any single element is missing,
+answer false. A question asking why or how something is decided needs the passage to state
+that reason, not just the topic.
 
 Question: <<QUESTION>>
 
@@ -305,9 +309,36 @@ def allocate(capacity: dict[str, int], total: int) -> dict[str, int]:
     return alloc
 
 
+_FENCE_RE = re.compile(r"^\s*(```|~~~)")
+_LIST_LINE_RE = re.compile(r"^\s*([-*+]|\d+\.)\s+")
+
+
+def is_prose_chunk(chunk: Chunk, min_prose_words: int) -> bool:
+    """True if the chunk has enough running prose to be a fair question source.
+
+    Code fences and bullet/list lines (typical of index and table-of-contents chunks) do not
+    count as prose. A chunk made only of code or links cannot ground a natural question.
+    """
+    words = 0
+    in_fence = False
+    for line in chunk.text.splitlines():
+        if _FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence or not line.strip() or _LIST_LINE_RE.match(line):
+            continue
+        words += len(line.split())
+    return words >= min_prose_words
+
+
 def usable_sources(chunks: list[Chunk], cfg: GenConfig) -> list[Chunk]:
-    """Drop chunks from pages that make poor question sources (see GenConfig.exclude_doc_substrings)."""
-    return [c for c in chunks if not any(sub in c.doc_id for sub in cfg.exclude_doc_substrings)]
+    """Drop unfit question sources: noisy pages, and chunks without enough running prose."""
+    return [
+        c
+        for c in chunks
+        if not any(sub in c.doc_id for sub in cfg.exclude_doc_substrings)
+        and is_prose_chunk(c, cfg.min_prose_words)
+    ]
 
 
 def sample_chunks(
