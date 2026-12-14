@@ -1,4 +1,4 @@
-"""CLI: `docrag fetch` e `docrag build`."""
+"""CLI: `docrag fetch`, `build`, `gen-questions`, `eval-retrieval`."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from pathlib import Path
 
 from docrag.chunking import chunk_page
 from docrag.ingest import CONTENT_SUBDIR, REPO_URL, fetch_repo, load_pages
+from docrag.retrieval import DEFAULT_DENSE_MODEL
+from docrag.retrieval_eval import DEFAULT_KS
 from docrag.schemas import ChunkingParams, GenConfig, IngestManifest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -129,6 +131,54 @@ def cmd_gen_questions(args: argparse.Namespace) -> None:
     print(f"Written to {BENCH_DIR}")
 
 
+def cmd_eval_retrieval(args: argparse.Namespace) -> None:
+    """Evaluate BM25 and/or dense retrieval on the answerable benchmark questions."""
+    from docrag.dataset import load_benchmark, load_chunks
+    from docrag.retrieval import BM25Retriever, DenseRetriever, load_or_build_embeddings
+    from docrag.retrieval_eval import MRR_K, file_sha256, format_table, run_eval, write_outputs
+
+    chunks_path, bench_path = OUT_DIR / "chunks.jsonl", BENCH_DIR / "questions.jsonl"
+    for path, hint in ((chunks_path, "docrag build"), (bench_path, "docrag gen-questions")):
+        if not path.exists():
+            raise SystemExit(f"{path} not found: run `uv run {hint}` first")
+    chunks, items = load_chunks(chunks_path), load_benchmark(bench_path)
+    ks = tuple(sorted(set(args.ks)))
+
+    retrievers: list = []
+    if "bm25" in args.retrievers:
+        retrievers.append(BM25Retriever(chunks))
+    if "dense" in args.retrievers:
+        from docrag.embeddings import load_embedder
+
+        print(f"Loading {args.embed_model} (first run downloads ~130 MB)...")
+        embedder = load_embedder(args.embed_model)
+        matrix = load_or_build_embeddings(
+            embedder, args.embed_model, chunks, OUT_DIR / "embeddings",
+            use_cache=not args.no_cache, progress=print,
+        )
+        retrievers.append(DenseRetriever(embedder, [c.chunk_id for c in chunks], matrix))
+
+    report, per_q, audit = run_eval(retrievers, items, chunks, ks)
+    manifest_path = OUT_DIR / "manifest.json"
+    sha = IngestManifest.model_validate_json(manifest_path.read_text(encoding="utf-8")).commit_sha \
+        if manifest_path.exists() else None
+    meta = {
+        "corpus_commit_sha": sha,
+        "n_chunks": len(chunks),
+        "benchmark_sha256": file_sha256(bench_path),
+        "n_answerable": sum(it.answerable for it in items),
+        "n_unanswerable": sum(not it.answerable for it in items),
+        "ks": list(ks),
+        "mrr_k": MRR_K,
+        "retrievers": args.retrievers,
+        "dense_model": args.embed_model if "dense" in args.retrievers else None,
+        "bm25_params": {"k1": 1.5, "b": 0.75},
+    }
+    write_outputs(Path(args.out_dir), meta, report, per_q, audit, ks)
+    print(format_table(report, ks))
+    print(f"Written to {args.out_dir}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="docrag")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -150,6 +200,13 @@ def main() -> None:
     g.add_argument("--verify-model", default=None, help="default: QUESTION_VERIFY_MODEL from .env")
     g.add_argument("--dry-run", action="store_true", help="show the sampling plan, no API calls")
     g.set_defaults(func=cmd_gen_questions)
+    r = sub.add_parser("eval-retrieval", help="Recall@k / MRR of BM25 and dense on the benchmark")
+    r.add_argument("--retrievers", nargs="+", choices=["bm25", "dense"], default=["bm25", "dense"])
+    r.add_argument("--ks", nargs="+", type=int, default=list(DEFAULT_KS))
+    r.add_argument("--embed-model", default=DEFAULT_DENSE_MODEL)
+    r.add_argument("--out-dir", default=str(ROOT / "results" / "m3_retrieval"))
+    r.add_argument("--no-cache", action="store_true", help="recompute chunk embeddings")
+    r.set_defaults(func=cmd_eval_retrieval)
     args = parser.parse_args()
     args.func(args)
 

@@ -30,7 +30,9 @@ packages = ["src/docrag"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+# --basetemp: keep pytest temp dirs inside the repo; the default %TEMP%\pytest-of-<user> cleanup
+# raises WinError 5 on some Windows setups
+addopts = "-q --basetemp=.pytest_tmp"
 
 [tool.ruff]
 line-length = 100
